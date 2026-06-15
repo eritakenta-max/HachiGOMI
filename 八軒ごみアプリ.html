@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f2744">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>八軒ごみナビ</title>
+<style>
+/* ─── DESIGN TOKENS ─────────────────────────────────── */
+:root {
+  --navy:   #0f2744;
+  --blue:   #1a4a8a;
+  --sky:    #3b82c4;
+  --ice:    #d0e8f8;
+  --snow:   #f0f6fc;
+  --white:  #ffffff;
+  --slate:  #4a6080;
+  --text:   #1a2a3a;
+  --muted:  #607080;
+  --red:    #c0392b;
+  --orange: #e06c00;
+  --green:  #1a7a44;
+  --purple: #5b3fa0;
+  --amber:  #b07000;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 2px 12px rgba(15,39,68,.12);
+  --shadow-lg: 0 6px 32px rgba(15,39,68,.18);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ─── RESET & BASE ───────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  background: var(--snow);
+  color: var(--text);
+  min-height: 100dvh;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; cursor: pointer; border: none; background: none; }
+input  { font-family: inherit; }
+a { color: inherit; }
+
+/* ─── LAYOUT ─────────────────────────────────────────── */
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ─── HEADER ─────────────────────────────────────────── */
+.app-header {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+  padding: 14px 16px 10px;
+  padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: var(--shadow-lg);
+}
+.header-top {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.app-title {
+  font-size: 18px; font-weight: 800; color: var(--white);
+  letter-spacing: -.3px;
+  display: flex; align-items: center; gap: 7px;
+}
+.app-title .icon { font-size: 22px; }
+.area-badge {
+  background: rgba(255,255,255,.15);
+  border: 1px solid rgba(255,255,255,.3);
+  color: var(--ice); font-size: 11px; font-weight: 700;
+  padding: 3px 9px; border-radius: 20px; letter-spacing: .3px;
+}
+
+/* ─── TAB NAV ────────────────────────────────────────── */
+.tab-nav {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.tab-btn {
+  padding: 7px 2px 5px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  border-radius: var(--radius-sm);
+  color: rgba(255,255,255,.55);
+  font-size: 9.5px; font-weight: 600; letter-spacing: .2px;
+  transition: all .18s ease;
+}
+.tab-btn .tab-icon { font-size: 17px; line-height: 1; }
+.tab-btn.active {
+  background: rgba(255,255,255,.18);
+  color: var(--white);
+}
+
+/* ─── MAIN ───────────────────────────────────────────── */
+main { flex: 1; overflow-y: auto; padding-bottom: calc(16px + var(--safe-bottom)); }
+.page { display: none; padding: 14px 14px 0; }
+.page.active { display: block; }
+
+/* ─── TODAY PAGE ─────────────────────────────────────── */
+.countdown-card {
+  background: linear-gradient(135deg, var(--navy) 0%, #1a3a6a 100%);
+  border-radius: var(--radius);
+  padding: 18px 18px 16px;
+  color: var(--white);
+  margin-bottom: 14px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+.countdown-card::before {
+  content: '';
+  position: absolute; top: -30px; right: -20px;
+  width: 120px; height: 120px;
+  background: radial-gradient(circle, rgba(59,130,196,.3) 0%, transparent 70%);
+  border-radius: 50%;
+}
+.countdown-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  color: var(--ice); text-transform: uppercase; margin-bottom: 6px;
+  opacity: .8;
+}
+.countdown-time {
+  font-size: 42px; font-weight: 900; letter-spacing: -2px;
+  line-height: 1; color: var(--white);
+  font-variant-numeric: tabular-nums;
+}
+.countdown-time .unit { font-size: 16px; font-weight: 600; margin-left: 2px; opacity: .8; }
+.countdown-sub {
+  font-size: 12px; color: rgba(255,255,255,.65); margin-top: 8px;
+}
+.deadline-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(255,255,255,.12);
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; color: var(--ice);
+  margin-top: 10px;
+}
+
+/* ─── SCHEDULE CARDS ─────────────────────────────────── */
+.section-label {
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  letter-spacing: .5px; text-transform: uppercase;
+  margin: 16px 0 8px;
+}
+.schedule-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.sched-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 13px 14px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: var(--shadow);
+  position: relative;
+  border-left: 5px solid transparent;
+  transition: transform .1s ease;
+}
+.sched-card.today  { border-left-color: var(--sky); background: #f0f8ff; }
+.sched-card.tomorrow { border-left-color: var(--orange); }
+.sched-card-icon { font-size: 26px; flex-shrink: 0; }
+.sched-card-body { flex: 1; min-width: 0; }
+.sched-card-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.sched-card-meta { font-size: 11px; color: var(--muted); }
+.sched-card-badge {
+  font-size: 10px; font-weight: 800;
+  padding: 2px 8px; border-radius: 20px;
+  flex-shrink: 0;
+}
+.badge-today    { background: #dbeafe; color: #1d4ed8; }
+.badge-tomorrow { background: #fef3c7; color: #92400e; }
+.badge-upcoming { background: #f3f4f6; color: var(--muted); }
+
+/* ─── SEARCH PAGE ────────────────────────────────────── */
+.search-wrap {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--snow);
+  padding-bottom: 10px;
+}
+.search-box {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--white);
+  border: 2px solid var(--ice);
+  border-radius: 50px;
+  padding: 10px 14px;
+  box-shadow: var(--shadow);
+  transition: border-color .2s;
+}
+.search-box:focus-within { border-color: var(--sky); }
+.search-icon { font-size: 16px; color: var(--muted); flex-shrink: 0; }
+.search-input {
+  flex: 1; border: none; outline: none;
+  font-size: 15px; background: transparent; color: var(--text);
+}
+.search-input::placeholder { color: var(--muted); font-size: 14px; }
+.clear-btn { color: var(--muted); font-size: 18px; flex-shrink: 0; display: none; }
+.clear-btn.show { display: block; }
+
+.filter-row {
+  display: flex; gap: 6px; overflow-x: auto;
+  padding-bottom: 4px; margin-top: 8px;
+  scrollbar-width: none;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-chip {
+  flex-shrink: 0;
+  font-size: 11px; font-weight: 700;
+  padding: 5px 12px; border-radius: 20px;
+  border: 1.5px solid transparent;
+  background: var(--white); color: var(--muted);
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  transition: all .15s ease;
+}
+.filter-chip.active { background: var(--navy); color: var(--white); border-color: var(--navy); }
+
+.results-area { margin-top: 4px; }
+.result-item {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 13px 14px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow);
+  display: flex; gap: 10px; align-items: flex-start;
+  animation: fadeIn .15s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.result-icon { font-size: 22px; flex-shrink: 0; line-height: 1; margin-top: 1px; }
+.result-body { flex: 1; min-width: 0; }
+.result-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.result-name mark { background: #fef08a; border-radius: 2px; padding: 0 1px; }
+.result-category {
+  display: inline-block;
+  font-size: 10px; font-weight: 800;
+  padding: 2px 8px; border-radius: 20px;
+  margin-bottom: 4px;
+}
+.result-note { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.result-freq {
+  font-size: 10px; color: var(--sky); font-weight: 700;
+  margin-top: 3px;
+}
+.no-results {
+  text-align: center; padding: 40px 20px; color: var(--muted);
+}
+.no-results .no-icon { font-size: 40px; margin-bottom: 10px; }
+.no-results p { font-size: 14px; }
+
+/* ─── CATEGORY COLOR SYSTEM ──────────────────────────── */
+.cat-moeru   { background: #fee2e2; color: #991b1b; }
+.cat-moenai  { background: #ede9fe; color: #5b21b6; }
+.cat-bin     { background: #dcfce7; color: #166534; }
+.cat-pura    { background: #dbeafe; color: #1e40af; }
+.cat-kami    { background: #fef3c7; color: #92400e; }
+.cat-eda     { background: #d1fae5; color: #065f46; }
+.cat-spray   { background: #ffedd5; color: #c2410c; }
+.cat-denchi  { background: #f3e8ff; color: #6b21a8; }
+.cat-raita   { background: #f1f5f9; color: #475569; }
+.cat-daikata { background: #fee2e2; color: #991b1b; }
+.cat-tokushu { background: #1a2a3a; color: #fff; }
+
+/* ─── SPECIAL PAGE ───────────────────────────────────── */
+.special-intro {
+  background: linear-gradient(135deg, #7c1a1a, #b91c1c);
+  color: var(--white); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 14px;
+  font-size: 13px; line-height: 1.6;
+  box-shadow: var(--shadow-lg);
+}
+.special-intro strong { display: block; font-size: 15px; margin-bottom: 4px; }
+
+.accordion { display: flex; flex-direction: column; gap: 8px; }
+.acc-item {
+  background: var(--white); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.acc-trigger {
+  width: 100%; padding: 14px; text-align: left;
+  display: flex; align-items: center; gap: 10px;
+  background: none;
+  transition: background .15s;
+}
+.acc-trigger:active { background: var(--snow); }
+.acc-trigger-icon { font-size: 24px; flex-shrink: 0; }
+.acc-trigger-body { flex: 1; min-width: 0; }
+.acc-trigger-name { font-size: 14px; font-weight: 700; color: var(--text); }
+.acc-trigger-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.acc-trigger-badge {
+  font-size: 10px; font-weight: 800;
+  padding: 2px 8px; border-radius: 20px; flex-shrink: 0;
+}
+.acc-arrow { color: var(--muted); font-size: 14px; transition: transform .25s; flex-shrink: 0; }
+.acc-item.open .acc-arrow { transform: rotate(180deg); }
+.acc-body {
+  max-height: 0; overflow: hidden;
+  transition: max-height .3s cubic-bezier(.4,0,.2,1);
+}
+.acc-item.open .acc-body { max-height: 2000px; }
+.acc-content { padding: 0 14px 14px; border-top: 1px solid var(--ice); }
+
+/* ─── STEPS ──────────────────────────────────────────── */
+.steps { margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.step {
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--navy); color: var(--white);
+  font-size: 11px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.step-text { font-size: 13px; line-height: 1.6; color: var(--text); }
+
+/* ─── SHOP TABLE ─────────────────────────────────────── */
+.shop-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 12px; margin: 8px 0;
+  border-radius: var(--radius-sm); overflow: hidden;
+}
+.shop-table th {
+  background: var(--navy); color: var(--white);
+  padding: 7px 10px; text-align: left; font-weight: 700;
+}
+.shop-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ice); vertical-align: top;
+}
+.shop-table tr:last-child td { border-bottom: none; }
+.shop-table tr:nth-child(odd) td { background: var(--snow); }
+
+/* ─── ACTION BUTTONS ─────────────────────────────────── */
+.action-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 700;
+  text-decoration: none; margin-top: 8px;
+  transition: opacity .15s, transform .1s;
+}
+.action-btn:active { opacity: .8; transform: scale(.98); }
+.btn-call { background: #16a34a; color: var(--white); }
+.btn-link { background: var(--navy); color: var(--white); }
+.btn-map  { background: #2563eb; color: var(--white); }
+.btn-outline {
+  background: none; border: 2px solid var(--navy);
+  color: var(--navy);
+}
+
+.caution-box {
+  background: #fff5f5; border-left: 3px solid var(--red);
+  padding: 8px 10px; border-radius: 6px;
+  font-size: 12px; color: #7f1d1d; line-height: 1.6;
+  margin: 8px 0;
+}
+.info-box {
+  background: #eff6ff; border-left: 3px solid var(--sky);
+  padding: 8px 10px; border-radius: 6px;
+  font-size: 12px; color: #1e3a8a; line-height: 1.6;
+  margin: 8px 0;
+}
+
+/* ─── LARGE WASTE PAGE ───────────────────────────────── */
+.call-hero {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border-radius: var(--radius);
+  padding: 18px; color: var(--white);
+  text-align: center; margin-bottom: 14px;
+  box-shadow: var(--shadow-lg);
+}
+.call-hero-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; opacity: .8; margin-bottom: 6px; }
+.call-number { font-size: 30px; font-weight: 900; letter-spacing: -1px; margin-bottom: 4px; }
+.call-note   { font-size: 11px; opacity: .75; }
+
+.call-btn-big {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: #16a34a; color: var(--white);
+  border-radius: var(--radius); padding: 16px;
+  font-size: 17px; font-weight: 800;
+  text-decoration: none; margin-bottom: 14px;
+  box-shadow: var(--shadow-lg);
+  transition: opacity .15s, transform .1s;
+}
+.call-btn-big:active { opacity: .85; transform: scale(.98); }
+
+.waste-sim-card {
+  background: var(--white); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 14px;
+  margin-bottom: 14px;
+}
+.sim-title { font-size: 14px; font-weight: 800; margin-bottom: 12px; color: var(--text); }
+.sim-select-wrap { margin-bottom: 10px; }
+.sim-label { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.sim-select {
+  width: 100%; padding: 10px 12px;
+  border: 1.5px solid var(--ice); border-radius: var(--radius-sm);
+  font-size: 14px; color: var(--text);
+  background: var(--snow); outline: none;
+  appearance: none;
+}
+.sim-select:focus { border-color: var(--sky); }
+.sim-result {
+  background: var(--snow); border-radius: var(--radius-sm);
+  padding: 12px; margin-top: 10px; display: none;
+}
+.sim-result.show { display: block; }
+.sim-result-amount {
+  font-size: 26px; font-weight: 900; color: var(--red);
+  margin-bottom: 4px;
+}
+.sim-result-name { font-size: 13px; color: var(--muted); }
+.sim-sticker-note { font-size: 12px; color: var(--text); margin-top: 8px; line-height: 1.6; }
+
+.rule-list { display: flex; flex-direction: column; gap: 8px; }
+.rule-item {
+  background: var(--white); border-radius: var(--radius);
+  padding: 12px 14px; box-shadow: var(--shadow);
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.rule-dot { font-size: 18px; flex-shrink: 0; }
+.rule-text { font-size: 13px; line-height: 1.6; }
+.rule-text strong { color: var(--red); }
+
+/* ─── WARN BANNER ────────────────────────────────────── */
+.warn-banner {
+  background: #fff7ed; border: 1.5px solid #fed7aa;
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  font-size: 12px; color: #7c2d12; line-height: 1.6;
+  margin: 10px 0;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="app-title">
+        <span class="icon">🗑️</span>
+        八軒ごみナビ
+      </div>
+      <span class="area-badge">西区4</span>
+    </div>
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-page="today" role="tab" aria-selected="true">
+        <span class="tab-icon">🏠</span>今日
+      </button>
+      <button class="tab-btn" data-page="search" role="tab" aria-selected="false">
+        <span class="tab-icon">🔍</span>検索
+      </button>
+      <button class="tab-btn" data-page="special" role="tab" aria-selected="false">
+        <span class="tab-icon">⚠️</span>特殊
+      </button>
+      <button class="tab-btn" data-page="large" role="tab" aria-selected="false">
+        <span class="tab-icon">🪑</span>大型
+      </button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- PAGE: TODAY                                  -->
+    <!-- ═══════════════════════════════════════════ -->
+    <section class="page active" id="page-today" role="tabpanel">
+
+      <!-- Countdown Card -->
+      <div class="countdown-card">
+        <div class="countdown-label">次のごみ出しまで</div>
+        <div class="countdown-time" id="countdown-display">
+          <span id="cd-h">--</span><span class="unit">時間</span>
+          <span id="cd-m">--</span><span class="unit">分</span>
+        </div>
+        <div class="countdown-sub" id="countdown-next-name">読み込み中…</div>
+        <div class="deadline-chip">⏰ 収集日当日 朝8:30まで</div>
+      </div>
+
+      <!-- Today's Schedule -->
+      <div class="section-label">今日・明日のごみ</div>
+      <div class="schedule-grid" id="schedule-list"></div>
+
+      <!-- This Week -->
+      <div class="section-label">今週の収集スケジュール</div>
+      <div class="schedule-grid" id="weekly-list"></div>
+
+    </section>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- PAGE: SEARCH                                 -->
+    <!-- ═══════════════════════════════════════════ -->
+    <section class="page" id="page-search" role="tabpanel">
+      <div class="search-wrap">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input
+            class="search-input" id="search-input"
+            type="search" placeholder="品目を入力（例：電池、スプレー）"
+            autocomplete="off" autocorrect="off" autocapitalize="off"
+            inputmode="search"
+          >
+          <button class="clear-btn" id="clear-btn" aria-label="クリア">✕</button>
+        </div>
+        <div class="filter-row" id="filter-row"></div>
+      </div>
+      <div class="results-area" id="results-area"></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- PAGE: SPECIAL                                -->
+    <!-- ═══════════════════════════════════════════ -->
+    <section class="page" id="page-special" role="tabpanel">
+      <div class="special-intro">
+        <strong>⚠️ 市が収集しないごみ</strong>
+        ごみステーションや大型ごみ収集では処分できない品目です。品目ごとの専用ルートで処分してください。
+      </div>
+      <div class="accordion" id="special-accordion"></div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!-- PAGE: LARGE WASTE                            -->
+    <!-- ═══════════════════════════════════════════ -->
+    <section class="page" id="page-large" role="tabpanel">
+
+      <div class="call-hero">
+        <div class="call-hero-label">大型ごみ収集センター</div>
+        <div class="call-number">011-281-8153</div>
+        <div class="call-note">収集希望日の2日前までに要申込み</div>
+      </div>
+
+      <a href="tel:011-281-8153" class="call-btn-big">
+        📞 今すぐ電話で申し込む
+      </a>
+
+      <!-- Simulator -->
+      <div class="waste-sim-card">
+        <div class="sim-title">🧮 手数料シミュレーター</div>
+        <div class="sim-select-wrap">
+          <div class="sim-label">品目を選ぶ</div>
+          <select class="sim-select" id="sim-select">
+            <option value="">── 品目を選択 ──</option>
+          </select>
+        </div>
+        <div class="sim-result" id="sim-result">
+          <div class="sim-result-amount" id="sim-amount"></div>
+          <div class="sim-result-name" id="sim-name-display"></div>
+          <div class="sim-sticker-note" id="sim-sticker"></div>
+        </div>
+      </div>
+
+      <!-- Rules -->
+      <div class="section-label">大型ごみのルール</div>
+      <div class="rule-list">
+        <div class="rule-item"><span class="rule-dot">📅</span><div class="rule-text">収集は<strong>毎週水曜日</strong>、戸別収集（ごみステーション不可）</div></div>
+        <div class="rule-item"><span class="rule-dot">📞</span><div class="rule-text">収集希望日の<strong>2日前まで</strong>に大型ごみ収集センターへ電話申込み</div></div>
+        <div class="rule-item"><span class="rule-dot">🏷️</span><div class="rule-text">申込み後、<strong>大型ごみシール</strong>を購入して品目に貼付。シールはコンビニ・スーパーで購入可</div></div>
+        <div class="rule-item"><span class="rule-dot">🚪</span><div class="rule-text">収集当日の<strong>朝8:30まで</strong>に自宅の玄関前など指定場所に出す</div></div>
+        <div class="rule-item"><span class="rule-dot">❌</span><div class="rule-text">テレビ・冷蔵庫・洗濯機・エアコンは<strong>大型ごみ不可</strong>（家電リサイクル法対象）</div></div>
+        <div class="rule-item"><span class="rule-dot">🔄</span><div class="rule-text">まだ使えるものは<strong>リユース収集</strong>（無料）に切り替えることも可能。申込時に相談を。</div></div>
+      </div>
+
+      <div class="warn-banner" style="margin-top:14px;">
+        ⚠️ 違法な不用品回収業者に注意！「無料で回収」と宣伝するトラックには要注意。家電の小売販売を行っていない業者による回収は違法です。
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
+<script>
+'use strict';
+
+/* ─────────────────────────────────────────────────────
+   DATA
+───────────────────────────────────────────────────── */
+
+// ゴミ収集スケジュール（西区4エリア）
+// schedule: { key, name, icon, freq(回/週), days(曜日0=日..6=土), weeks(null=毎週 or [0,2]=第1,3週), fee }
+const SCHEDULE = [
+  { key:'moeru',   name:'燃やせるごみ',           icon:'🔥', freq:'週2回',    days:[2,5],   weeks:null,   fee:true,  color:'var(--red)' },
+  { key:'spray',   name:'スプレー缶・カセットボンベ', icon:'💨', freq:'週2回',    days:[2,5],   weeks:null,   fee:false, color:'#ea580c' },
+  { key:'bin',     name:'びん・缶・ペットボトル',   icon:'🍺', freq:'週1回',    days:[4],     weeks:null,   fee:false, color:'var(--green)' },
+  { key:'denchi',  name:'筒型乾電池',              icon:'🔋', freq:'週1回',    days:[4],     weeks:null,   fee:false, color:'var(--purple)' },
+  { key:'pura',    name:'容器包装プラスチック',      icon:'♻️', freq:'週1回',    days:[1],     weeks:null,   fee:false, color:'var(--sky)' },
+  { key:'kami',    name:'雑がみ',                  icon:'📄', freq:'2週に1回', days:[1],     weeks:[0,2],  fee:false, color:'var(--amber)' },
+  { key:'moenai',  name:'燃やせないごみ',           icon:'🔩', freq:'4週に1回', days:[3],     weeks:[0],    fee:true,  color:'var(--purple)' },
+  { key:'raita',   name:'加熱式たばこ・ライター',   icon:'🚬', freq:'4週に1回', days:[3],     weeks:[0],    fee:false, color:'var(--slate)' },
+  { key:'eda',     name:'枝・葉・草',              icon:'🌿', freq:'4週に1回(5-12月)', days:[3], weeks:[2], fee:false, color:'var(--green)',  seasonal:true },
+];
+
+// 検索データ
+const ITEMS = [
+  // 燃やせるごみ
+  { name:'生ごみ・台所のごみ', cat:'moeru', catLabel:'燃やせるごみ', icon:'🍱', note:'水を切って指定ごみ袋へ', freq:'週2回（火・金）' },
+  { name:'食用油', cat:'moeru', catLabel:'燃やせるごみ', icon:'🫙', note:'紙や布に吸わせるか固めて指定袋へ', freq:'週2回（火・金）' },
+  { name:'製品プラスチック（プラマークなし）', cat:'moeru', catLabel:'燃やせるごみ', icon:'🪣', note:'プラマークのない玩具・雑貨等。マーク付きは容器包装プラへ', freq:'週2回（火・金）' },
+  { name:'汚れた紙・ティッシュ', cat:'moeru', catLabel:'燃やせるごみ', icon:'📰', note:'汚れが落ちない紙類は燃やせるごみへ', freq:'週2回（火・金）' },
+  { name:'衣類・布類', cat:'moeru', catLabel:'燃やせるごみ', icon:'👕', note:'古着無料回収拠点も活用可。指定袋に入れてOK', freq:'週2回（火・金）' },
+  { name:'皮革・ゴム製品', cat:'moeru', catLabel:'燃やせるごみ', icon:'👞', note:'靴・ベルト等。指定ごみ袋へ', freq:'週2回（火・金）' },
+  { name:'木製品・材木（小さいもの）', cat:'moeru', catLabel:'燃やせるごみ', icon:'🪵', note:'袋に入る大きさのもの。大きいものは大型ごみへ', freq:'週2回（火・金）' },
+  { name:'炭・乾燥剤・保冷剤', cat:'moeru', catLabel:'燃やせるごみ', icon:'🧊', note:'使い捨てカイロも同様', freq:'週2回（火・金）' },
+  { name:'紙おむつ', cat:'moeru', catLabel:'燃やせるごみ', icon:'🍼', note:'中身を処理してから指定袋へ', freq:'週2回（火・金）' },
+  { name:'マスク', cat:'moeru', catLabel:'燃やせるごみ', icon:'😷', note:'使用済みは燃やせるごみへ', freq:'週2回（火・金）' },
+  { name:'剪定枝・落ち葉（冬期）', cat:'moeru', catLabel:'燃やせるごみ', icon:'🍂', note:'12〜4月の枝・葉・草の収集停止期間中のみ燃やせるごみへ', freq:'週2回（火・金）' },
+  // 燃やせないごみ
+  { name:'蛍光管・蛍光灯', cat:'moenai', catLabel:'燃やせないごみ', icon:'💡', note:'厚紙で包み指定袋に「キケン」と書いて出す', freq:'4週に1回（水）' },
+  { name:'ガラス・せともの・陶器', cat:'moenai', catLabel:'燃やせないごみ', icon:'🍶', note:'割れたガラスは厚紙に包み「キケン」と書いて', freq:'4週に1回（水）' },
+  { name:'金属製品・鍋・フライパン', cat:'moenai', catLabel:'燃やせないごみ', icon:'🍳', note:'袋に入る大きさのもの', freq:'4週に1回（水）' },
+  { name:'小型家電（スマホ・ラジオ等）', cat:'moenai', catLabel:'燃やせないごみ', icon:'📻', note:'小型家電回収ボックスへの持込も可（無料）', freq:'4週に1回（水）' },
+  { name:'塗料缶（空）', cat:'moenai', catLabel:'燃やせないごみ', icon:'🪣', note:'中身を完全に使い切ってから。残量がある場合は専門業者へ', freq:'4週に1回（水）' },
+  { name:'ブロック・レンガ', cat:'moenai', catLabel:'燃やせないごみ', icon:'🧱', note:'指定袋に入る量まで。多量の場合は処理施設に自己搬入', freq:'4週に1回（水）' },
+  // びん・缶・ペットボトル
+  { name:'空きびん・瓶', cat:'bin', catLabel:'びん・缶・ペットボトル', icon:'🍾', note:'中をすすいで。ふたはずして。プラ製ふたは容器包装プラへ', freq:'週1回（木）' },
+  { name:'空き缶・アルミ缶・スチール缶', cat:'bin', catLabel:'びん・缶・ペットボトル', icon:'🥤', note:'中をすすぐ。アルミボトルのふたはずして同袋へ', freq:'週1回（木）' },
+  { name:'ペットボトル', cat:'bin', catLabel:'びん・缶・ペットボトル', icon:'🧴', note:'ラベルはがして容器包装プラへ。プラ製ふたも容器包装プラへ。中をすすぐ', freq:'週1回（木）' },
+  // 容器包装プラ
+  { name:'プラスチックトレイ・パック', cat:'pura', catLabel:'容器包装プラスチック', icon:'📦', note:'プラマーク確認。汚れはすすいで。リチウムイオン電池は絶対入れない', freq:'週1回（月）' },
+  { name:'ポリ袋・ラップ', cat:'pura', catLabel:'容器包装プラスチック', icon:'🛍️', note:'汚れがひどい場合は燃やせるごみへ', freq:'週1回（月）' },
+  { name:'発泡スチロール', cat:'pura', catLabel:'容器包装プラスチック', icon:'📫', note:'プラマーク付きのもの。汚れはすすいで', freq:'週1回（月）' },
+  { name:'チューブ類（歯磨き粉等）', cat:'pura', catLabel:'容器包装プラスチック', icon:'🪥', note:'プラマーク確認。汚れはすすいで', freq:'週1回（月）' },
+  { name:'プラスチック製ボトル（シャンプー等）', cat:'pura', catLabel:'容器包装プラスチック', icon:'🧴', note:'プラマーク確認。ラベルもプラマーク付きなら同袋へ', freq:'週1回（月）' },
+  // 雑がみ
+  { name:'紙箱・お菓子の箱', cat:'kami', catLabel:'雑がみ', icon:'📦', note:'汚れていれば燃やせるごみへ。2週に1回収集', freq:'2週に1回（月）' },
+  { name:'カレンダー・チラシ・レシート', cat:'kami', catLabel:'雑がみ', icon:'🗓️', note:'透明または半透明の袋に入れて', freq:'2週に1回（月）' },
+  { name:'はがき・手紙・封筒', cat:'kami', catLabel:'雑がみ', icon:'✉️', note:'個人情報が心配な場合はシュレッダー後に同袋へ', freq:'2週に1回（月）' },
+  { name:'トイレットペーパーの芯', cat:'kami', catLabel:'雑がみ', icon:'🧻', note:'雑がみ袋へ', freq:'2週に1回（月）' },
+  { name:'シュレッダーした紙', cat:'kami', catLabel:'雑がみ', icon:'📄', note:'袋が破れないよう注意。雑がみ袋へ', freq:'2週に1回（月）' },
+  { name:'新聞・雑誌・ダンボール', cat:'kami', catLabel:'雑がみ（要注意）', icon:'📰', note:'集団資源回収（町内会）や回収拠点へ優先。やむを得ない場合のみ有料指定袋で燃やせるごみの日へ', freq:'集団資源回収へ' },
+  // スプレー缶
+  { name:'スプレー缶（整髪料・殺虫剤等）', cat:'spray', catLabel:'スプレー缶・カセットボンベ', icon:'💨', note:'中身を使い切る。穴をあけない。燃やせるごみとは別袋に', freq:'週2回（火・金）' },
+  { name:'カセットボンベ・ガスボンベ（卓上）', cat:'spray', catLabel:'スプレー缶・カセットボンベ', icon:'🔥', note:'使い切ってから。穴不要。別袋で出す', freq:'週2回（火・金）' },
+  // 乾電池
+  { name:'乾電池（単1〜単5・角型9V）', cat:'denchi', catLabel:'筒型乾電池', icon:'🔋', note:'びん・缶と同日だが別袋で出す。充電式電池・ボタン電池は不可', freq:'週1回（木）' },
+  // ライター・たばこ
+  { name:'ライター', cat:'raita', catLabel:'加熱式たばこ・ライター', icon:'🔥', note:'中身を使い切ってから。燃やせないごみと同日だが別袋で', freq:'4週に1回（水）' },
+  { name:'加熱式たばこ・電子たばこ', cat:'raita', catLabel:'加熱式たばこ・ライター', icon:'🚬', note:'燃やせないごみと同日に別袋で出す', freq:'4週に1回（水）' },
+  // 枝・葉・草
+  { name:'刈り草・草花・落ち葉', cat:'eda', catLabel:'枝・葉・草（5〜12月）', icon:'🌿', note:'透明袋に入れて。12〜4月は収集なし→燃やせるごみへ', freq:'4週に1回（水・5〜12月）' },
+  { name:'剪定枝', cat:'eda', catLabel:'枝・葉・草（5〜12月）', icon:'🌳', note:'50cm以下・太さ10cm以下に切ってひもで束ねる。12〜4月は燃やせるごみへ', freq:'4週に1回（水・5〜12月）' },
+  // 市が収集しないもの
+  { name:'テレビ', cat:'tokushu', catLabel:'特殊：家電リサイクル', icon:'📺', note:'家電リサイクル法対象。販売店・家電回収協力店・指定引取場所へ（有料）', freq:'ステーション不可' },
+  { name:'冷蔵庫・冷凍庫', cat:'tokushu', catLabel:'特殊：家電リサイクル', icon:'❄️', note:'家電リサイクル法対象。販売店・家電回収協力店へ（有料）', freq:'ステーション不可' },
+  { name:'洗濯機・衣類乾燥機', cat:'tokushu', catLabel:'特殊：家電リサイクル', icon:'🫧', note:'家電リサイクル法対象。販売店・家電回収協力店へ（有料）', freq:'ステーション不可' },
+  { name:'エアコン', cat:'tokushu', catLabel:'特殊：家電リサイクル', icon:'❄️', note:'家電リサイクル法対象。販売店・家電回収協力店へ（有料）', freq:'ステーション不可' },
+  { name:'パソコン・ノートPC', cat:'tokushu', catLabel:'特殊：PCリサイクル', icon:'💻', note:'小型家電ボックス（本体のみ）/メーカー回収/リネットジャパン宅配（無料）', freq:'ステーション不可' },
+  { name:'ディスプレイ・モニター', cat:'tokushu', catLabel:'特殊：PCリサイクル', icon:'🖥️', note:'メーカー回収またはリネットジャパン（一部有料）', freq:'ステーション不可' },
+  { name:'充電式電池・リチウムイオン電池', cat:'tokushu', catLabel:'特殊：電池回収', icon:'🔋', note:'JBRC回収協力店（家電量販店等）の回収ボックスへ', freq:'ステーション不可' },
+  { name:'ボタン電池', cat:'tokushu', catLabel:'特殊：電池回収', icon:'🔌', note:'電池工業会の回収協力店へ', freq:'ステーション不可' },
+  { name:'モバイルバッテリー', cat:'tokushu', catLabel:'特殊：電池回収', icon:'🔋', note:'JBRC回収協力店へ。破損・膨張品は市循環型社会推進課へ', freq:'ステーション不可' },
+  { name:'タイヤ', cat:'tokushu', catLabel:'特殊：専門業者', icon:'🔵', note:'廃タイヤ取扱指定店（タイヤ販売店・ガソリンスタンド）へ（有料）', freq:'ステーション不可' },
+  { name:'自動車バッテリー', cat:'tokushu', catLabel:'特殊：専門業者', icon:'🚗', note:'カー用品店・ガソリンスタンドの回収へ', freq:'ステーション不可' },
+  { name:'オートバイ', cat:'tokushu', catLabel:'特殊：専門業者', icon:'🏍️', note:'販売店 or 二輪車リサイクルコールセンター（050-3000-0727）へ', freq:'ステーション不可' },
+  { name:'消火器', cat:'tokushu', catLabel:'特殊：専門業者', icon:'🧯', note:'消火器リサイクル推進センター（03-5829-6773）または北海道消防設備協会（011-205-5951）', freq:'ステーション不可' },
+  { name:'プロパンガスボンベ', cat:'tokushu', catLabel:'特殊：専門業者', icon:'⛽', note:'北海道LPガス協会石狩支部（011-812-6414）へ', freq:'ステーション不可' },
+  { name:'注射針・医療系廃棄物', cat:'tokushu', catLabel:'特殊：医療', icon:'💉', note:'かかりつけ病院・薬局へ持参', freq:'ステーション不可' },
+  { name:'ピアノ', cat:'tokushu', catLabel:'特殊：専門業者', icon:'🎹', note:'販売店や専門業者へ相談（有料）', freq:'ステーション不可' },
+  { name:'農薬・化学薬品', cat:'tokushu', catLabel:'特殊：専門業者', icon:'☠️', note:'販売店や専門業者へ相談', freq:'ステーション不可' },
+  { name:'耐火金庫', cat:'tokushu', catLabel:'特殊：専門業者', icon:'🗄️', note:'販売店や専門業者へ相談（有料）', freq:'ステーション不可' },
+  { name:'ペット（犬・猫等）の死体', cat:'tokushu', catLabel:'特殊：動物', icon:'🐾', note:'動物管理センター（011-736-6134）へ電話（有料）', freq:'ステーション不可' },
+];
+
+// 大型ごみ料金シミュレーターデータ
+const LARGE_WASTE = [
+  { name:'ソファー（1人掛け）',    fee:1000, sticker:'Ｂシール×1' },
+  { name:'ソファー（2〜3人掛け）', fee:2000, sticker:'Ｃシール×1' },
+  { name:'ベッド（シングル）',     fee:2000, sticker:'Ｃシール×1' },
+  { name:'ベッド（ダブル）',       fee:3000, sticker:'Ｄシール×1' },
+  { name:'タンス・食器棚（小）',   fee:1000, sticker:'Ｂシール×1' },
+  { name:'タンス・食器棚（大）',   fee:2000, sticker:'Ｃシール×1' },
+  { name:'自転車',                fee:1000, sticker:'Ｂシール×1' },
+  { name:'電子レンジ',            fee:1000, sticker:'Ｂシール×1' },
+  { name:'掃除機',                fee:1000, sticker:'Ｂシール×1' },
+  { name:'照明器具（シーリング）', fee:1000, sticker:'Ｂシール×1' },
+  { name:'テーブル・机',          fee:1000, sticker:'Ｂシール×1' },
+  { name:'カーペット・絨毯',      fee:1000, sticker:'Ｂシール×1' },
+  { name:'物干し台・竿受け台',    fee:1000, sticker:'Ｂシール×1' },
+  { name:'物置・小屋（解体後）',  fee:5000, sticker:'要問合せ' },
+  { name:'オルガン・電子ピアノ',  fee:2000, sticker:'Ｃシール×1' },
+];
+
+/* ─────────────────────────────────────────────────────
+   UTILITIES
+───────────────────────────────────────────────────── */
+function getWeekOfMonth(d) {
+  const first = new Date(d.getFullYear(), d.getMonth(), 1);
+  return Math.floor((d.getDate() + first.getDay() - 1) / 7);
+}
+
+function isCollectionDay(sched, date) {
+  const dow = date.getDay();
+  if (!sched.days.includes(dow)) return false;
+  if (sched.seasonal) {
+    const m = date.getMonth() + 1;
+    if (m < 5 || m > 12) return false;
+  }
+  if (sched.weeks === null) return true;
+  return sched.weeks.includes(getWeekOfMonth(date));
+}
+
+function getNextCollection(sched, fromDate) {
+  const d = new Date(fromDate);
+  for (let i = 0; i < 35; i++) {
+    if (isCollectionDay(sched, d)) return new Date(d);
+    d.setDate(d.getDate() + 1);
+  }
+  return null;
+}
+
+function formatDate(d) {
+  const days = ['日','月','火','水','木','金','土'];
+  return `${d.getMonth()+1}/${d.getDate()}（${days[d.getDay()]}）`;
+}
+
+function dayLabel(diff) {
+  if (diff === 0) return '今日';
+  if (diff === 1) return '明日';
+  return `${diff}日後`;
+}
+
+function highlight(text, query) {
+  if (!query) return text;
+  const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  return text.replace(re, '<mark>$1</mark>');
+}
+
+/* ─────────────────────────────────────────────────────
+   COUNTDOWN & SCHEDULE
+───────────────────────────────────────────────────── */
+function getDeadline(date) {
+  const d = new Date(date);
+  d.setHours(8, 30, 0, 0);
+  return d;
+}
+
+function getTodayCollections() {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return SCHEDULE.filter(s => isCollectionDay(s, today));
+}
+
+function getNextDeadlineInfo() {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const deadline830 = getDeadline(today);
+
+  // まず今日の8:30前かチェック
+  if (now < deadline830) {
+    const todayCols = SCHEDULE.filter(s => isCollectionDay(s, today));
+    if (todayCols.length > 0) {
+      return { deadline: deadline830, items: todayCols, diff: 0 };
+    }
+  }
+
+  // 明日以降で最も近い収集日
+  let nearest = null;
+  let nearestItems = [];
+  for (let i = 1; i <= 35; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const cols = SCHEDULE.filter(s => isCollectionDay(s, d));
+    if (cols.length > 0) {
+      nearest = d;
+      nearestItems = cols;
+      break;
+    }
+  }
+  if (!nearest) return null;
+  return { deadline: getDeadline(nearest), items: nearestItems, diff: Math.round((nearest - today) / 86400000) };
+}
+
+function updateCountdown() {
+  const info = getNextDeadlineInfo();
+  if (!info) return;
+  const now = new Date();
+  const ms = info.deadline - now;
+  const totalMin = Math.max(0, Math.floor(ms / 60000));
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+
+  document.getElementById('cd-h').textContent = String(h).padStart(2, '0');
+  document.getElementById('cd-m').textContent = String(m).padStart(2, '0');
+
+  const names = info.items.map(s => s.name).join('・');
+  document.getElementById('countdown-next-name').textContent =
+    `${dayLabel(info.diff)}の収集：${names}`;
+}
+
+function renderSchedule() {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  // Today + Tomorrow
+  const schedList = document.getElementById('schedule-list');
+  schedList.innerHTML = '';
+
+  for (let offset = 0; offset <= 1; offset++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + offset);
+    const cols = SCHEDULE.filter(s => isCollectionDay(s, d));
+    if (cols.length === 0) {
+      if (offset === 0) {
+        const el = document.createElement('div');
+        el.className = 'sched-card';
+        el.innerHTML = `<span class="sched-card-icon">😊</span>
+          <div class="sched-card-body">
+            <div class="sched-card-name">今日の収集はありません</div>
+            <div class="sched-card-meta">ゆっくりお過ごしください</div>
+          </div>`;
+        schedList.appendChild(el);
+      }
+      continue;
+    }
+    cols.forEach(s => {
+      const el = document.createElement('div');
+      el.className = `sched-card ${offset === 0 ? 'today' : 'tomorrow'}`;
+      el.innerHTML = `
+        <span class="sched-card-icon">${s.icon}</span>
+        <div class="sched-card-body">
+          <div class="sched-card-name">${s.name}</div>
+          <div class="sched-card-meta">${formatDate(d)} ／ 朝8:30まで</div>
+        </div>
+        <span class="sched-card-badge ${offset===0?'badge-today':'badge-tomorrow'}">${offset===0?'今日':'明日'}</span>`;
+      schedList.appendChild(el);
+    });
+  }
+
+  // Weekly
+  const weeklyList = document.getElementById('weekly-list');
+  weeklyList.innerHTML = '';
+  for (let i = 2; i <= 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const cols = SCHEDULE.filter(s => isCollectionDay(s, d));
+    cols.forEach(s => {
+      const el = document.createElement('div');
+      el.className = 'sched-card';
+      el.innerHTML = `
+        <span class="sched-card-icon">${s.icon}</span>
+        <div class="sched-card-body">
+          <div class="sched-card-name">${s.name}</div>
+          <div class="sched-card-meta">${formatDate(d)}</div>
+        </div>
+        <span class="sched-card-badge badge-upcoming">${i}日後</span>`;
+      weeklyList.appendChild(el);
+    });
+  }
+  if (weeklyList.innerHTML === '') {
+    weeklyList.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px 0;">今週はこれ以上ありません</div>';
+  }
+}
+
+/* ─────────────────────────────────────────────────────
+   SEARCH
+───────────────────────────────────────────────────── */
+const CAT_MAP = {
+  moeru:   { label:'燃やせるごみ',           cls:'cat-moeru' },
+  moenai:  { label:'燃やせないごみ',          cls:'cat-moenai' },
+  bin:     { label:'びん・缶・ペット',        cls:'cat-bin' },
+  pura:    { label:'容器包装プラ',            cls:'cat-pura' },
+  kami:    { label:'雑がみ',                  cls:'cat-kami' },
+  eda:     { label:'枝・葉・草',              cls:'cat-eda' },
+  spray:   { label:'スプレー缶',              cls:'cat-spray' },
+  denchi:  { label:'乾電池',                  cls:'cat-denchi' },
+  raita:   { label:'ライター等',              cls:'cat-raita' },
+  daikata: { label:'大型ごみ',               cls:'cat-daikata' },
+  tokushu: { label:'⚠️ 特殊・市収集不可',     cls:'cat-tokushu' },
+};
+
+const FILTERS = [
+  { key:'all', label:'すべて' },
+  { key:'moeru', label:'🔥燃やせる' },
+  { key:'moenai', label:'🔩燃やせない' },
+  { key:'bin', label:'🍺びん缶' },
+  { key:'pura', label:'♻️プラ' },
+  { key:'kami', label:'📄雑がみ' },
+  { key:'spray', label:'💨スプレー' },
+  { key:'denchi', label:'🔋乾電池' },
+  { key:'eda', label:'🌿枝葉草' },
+  { key:'tokushu', label:'⚠️特殊' },
+];
+
+let currentFilter = 'all';
+let currentQuery = '';
+
+function renderFilters() {
+  const row = document.getElementById('filter-row');
+  row.innerHTML = '';
+  FILTERS.forEach(f => {
+    const btn = document.createElement('button');
+    btn.className = `filter-chip ${f.key === currentFilter ? 'active' : ''}`;
+    btn.textContent = f.label;
+    btn.addEventListener('click', () => {
+      currentFilter = f.key;
+      renderFilters();
+      renderResults();
+    });
+    row.appendChild(btn);
+  });
+}
+
+function renderResults() {
+  const area = document.getElementById('results-area');
+  const q = currentQuery.trim();
+
+  let items = ITEMS;
+  if (currentFilter !== 'all') items = items.filter(it => it.cat === currentFilter);
+  if (q) {
+    const ql = q.toLowerCase();
+    items = items.filter(it =>
+      it.name.toLowerCase().includes(ql) ||
+      it.catLabel.toLowerCase().includes(ql) ||
+      it.note.toLowerCase().includes(ql)
+    );
+  }
+
+  if (items.length === 0) {
+    area.innerHTML = `<div class="no-results">
+      <div class="no-icon">🤔</div>
+      <p>「${q || currentFilter}」に<br>一致する品目が見つかりません</p>
+      <p style="font-size:12px;margin-top:8px;">50音分別辞典で確認するか<br>コールセンター（011-222-4894）へ</p>
+    </div>`;
+    return;
+  }
+
+  area.innerHTML = items.map(it => {
+    const cat = CAT_MAP[it.cat] || { label: it.catLabel, cls: 'cat-moeru' };
+    return `<div class="result-item">
+      <span class="result-icon">${it.icon}</span>
+      <div class="result-body">
+        <div class="result-name">${highlight(it.name, q)}</div>
+        <span class="result-category ${cat.cls}">${it.catLabel}</span>
+        <div class="result-note">${it.note}</div>
+        <div class="result-freq">📅 ${it.freq}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function initSearch() {
+  renderFilters();
+  renderResults();
+
+  const input = document.getElementById('search-input');
+  const clearBtn = document.getElementById('clear-btn');
+
+  input.addEventListener('input', () => {
+    currentQuery = input.value;
+    clearBtn.classList.toggle('show', currentQuery.length > 0);
+    renderResults();
+  });
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    currentQuery = '';
+    clearBtn.classList.remove('show');
+    input.focus();
+    renderResults();
+  });
+}
+
+/* ─────────────────────────────────────────────────────
+   SPECIAL PAGE
+───────────────────────────────────────────────────── */
+const SPECIAL_DATA = [
+  {
+    id: 'kaden',
+    icon: '📺',
+    name: '家電リサイクル法4品目',
+    sub: 'テレビ・冷蔵庫・洗濯機・エアコン',
+    badge: '有料', badgeCls: 'cat-moeru',
+    content: `
+      <div class="info-box">📋 家電リサイクル法により市では収集できません。必ず専門ルートで処分を。<br>小型家電回収ボックスへの投棄は<strong>不法投棄</strong>となり罰則あり。</div>
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><span class="step-text">購入した販売店に問い合わせるか、下記の家電回収協力店に申込み</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">リサイクル料金＋収集運搬料金を支払い（金額は店舗・メーカーにより異なる）</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-text">家電リサイクル券の控えを受け取る</span></div>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 6px;">▼ 直接持込（指定引取場所・収集運搬料不要）</div>
+      <table class="shop-table">
+        <tr><th>施設名</th><th>場所</th></tr>
+        <tr><td>ロジスティード北日本<br>発寒物流センター</td><td>西区発寒10条12丁目2-20<br><small>9:00〜11:30、13:00〜16:30</small></td></tr>
+        <tr><td>㈱鈴木商会 札幌西事業所</td><td>西区発寒15条13丁目1-35<br><small>9:00〜11:30、13:00〜16:30</small></td></tr>
+      </table>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 6px;">▼ 西区の家電回収協力店</div>
+      <table class="shop-table">
+        <tr><th>店舗名</th><th>電話</th></tr>
+        <tr><td>㈲宮下電機商会</td><td><a href="tel:011-661-5910" class="action-btn btn-call" style="padding:8px;font-size:12px;">📞 011-661-5910</a></td></tr>
+        <tr><td>㈱サブコ</td><td><a href="tel:011-665-0404" class="action-btn btn-call" style="padding:8px;font-size:12px;">📞 011-665-0404</a></td></tr>
+        <tr><td>えむ あんど えす</td><td><a href="tel:011-662-1010" class="action-btn btn-call" style="padding:8px;font-size:12px;">📞 011-662-1010</a></td></tr>
+        <tr><td>ドットコムHD</td><td><a href="tel:011-792-5720" class="action-btn btn-call" style="padding:8px;font-size:12px;">📞 011-792-5720</a></td></tr>
+      </table>
+      <a href="https://www.city.sapporo.jp/seiso/gomi/kaden_1411/index.html" target="_blank" rel="noopener" class="action-btn btn-link">🌐 札幌市公式ページで詳細確認</a>
+    `
+  },
+  {
+    id: 'pc',
+    icon: '💻',
+    name: 'パソコン・ディスプレイ',
+    sub: 'PC本体・周辺機器・モニター',
+    badge: '基本無料', badgeCls: 'cat-bin',
+    content: `
+      <div class="caution-box">⚠️ 処分前に必ずデータを消去してください</div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 6px;">【方法1】小型家電回収ボックス（無料・PC本体のみ）</div>
+      <div class="steps">
+        <div class="step"><span class="step-num">✓</span><span class="step-text">30cm四方の投入口に入るPC本体・付属品OK。ディスプレイは対象外</span></div>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 6px;">【方法2】宅配回収 – リネットジャパン（基本無料）</div>
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><span class="step-text">ウェブで申込み → 箱に詰めて自宅から発送（3辺140cm/20kgまで）</span></div>
+        <div class="step"><span class="step-num">✓</span><span class="step-text">PC本体を含む場合は無料。ディスプレイのみは有料</span></div>
+      </div>
+      <a href="https://www.renet.jp/" target="_blank" rel="noopener" class="action-btn btn-link">🌐 リネットジャパンで申込み</a>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 6px;">【方法3】メーカー回収 / 撤退・自作PCは環境事業公社</div>
+      <a href="tel:011-219-5353" class="action-btn btn-call">📞 札幌市環境事業公社（011-219-5353）</a>
+      <a href="https://www.pc3r.jp/" target="_blank" rel="noopener" class="action-btn btn-outline">🌐 パソコン3R推進協会</a>
+    `
+  },
+  {
+    id: 'battery',
+    icon: '🔋',
+    name: '充電式電池・ボタン電池',
+    sub: 'リチウムイオン・ニカド・ボタン電池',
+    badge: '無料', badgeCls: 'cat-bin',
+    content: `
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px;">充電式電池・モバイルバッテリー（JBRC回収）</div>
+      <div class="steps">
+        <div class="step"><span class="step-num">✓</span><span class="step-text">家電量販店・ホームセンター等のJBRC回収ボックスへ（リサイクルマーク付きのもの）</span></div>
+      </div>
+      <div class="caution-box">⚠️ 破損・膨張・液漏れしたもの、リサイクルマークなしは回収ボックス不可<br>→ 市役所本庁舎12F（循環型社会推進課）や地区リサイクルセンターへ<br>📞 011-211-2912</div>
+      <a href="https://www.jbrc.com/general/recycle_kensaku/" target="_blank" rel="noopener" class="action-btn btn-link">🌐 JBRC回収協力店を検索</a>
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 6px;">ボタン電池・リチウムコイン電池</div>
+      <div class="steps">
+        <div class="step"><span class="step-num">✓</span><span class="step-text">電池工業会の回収缶（家電量販店・ドラッグストア等）へ</span></div>
+      </div>
+      <a href="http://www.botankaishu.jp/srch/srch10.php" target="_blank" rel="noopener" class="action-btn btn-link">🌐 ボタン電池回収協力店を検索</a>
+    `
+  },
+  {
+    id: 'tire',
+    icon: '🚗',
+    name: 'タイヤ・自動車バッテリー',
+    sub: '廃タイヤ・バッテリー',
+    badge: '有料', badgeCls: 'cat-moeru',
+    content: `
+      <div class="steps">
+        <div class="step"><span class="step-num">🔵</span><span class="step-text">廃タイヤ：タイヤ販売店・ガソリンスタンドの廃タイヤ取扱協力指定店へ（有料）</span></div>
+        <div class="step"><span class="step-num">🚗</span><span class="step-text">自動車バッテリー：カー用品店・ガソリンスタンドのリサイクル回収へ</span></div>
+      </div>
+    `
+  },
+  {
+    id: 'bike',
+    icon: '🏍️',
+    name: 'オートバイ',
+    sub: 'バイク本体（部品のみは対象外）',
+    badge: '基本無料', badgeCls: 'cat-bin',
+    content: `
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><span class="step-text">販売店またはコールセンターへ相談</span></div>
+        <div class="step"><span class="step-num">✓</span><span class="step-text">フレーム・エンジン等が一体の本体のみ対象。タイヤ・バッテリー単体は対象外</span></div>
+      </div>
+      <a href="tel:050-3000-0727" class="action-btn btn-call">📞 二輪車リサイクルコールセンター（050-3000-0727）</a>
+      <a href="https://www.jarc.or.jp/motorcycle/" target="_blank" rel="noopener" class="action-btn btn-link">🌐 二輪車リサイクル詳細</a>
+    `
+  },
+  {
+    id: 'kasai',
+    icon: '🧯',
+    name: '消火器',
+    sub: '家庭用消火器',
+    badge: '有料', badgeCls: 'cat-moeru',
+    content: `
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><span class="step-text">消火器リサイクル推進センターで引取場所を確認（有料）</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-text">または北海道消防設備協会（011-205-5951）に問い合わせ</span></div>
+      </div>
+      <a href="tel:03-5829-6773" class="action-btn btn-call">📞 消火器リサイクル推進センター（03-5829-6773）</a>
+      <a href="https://www.ferpc.jp/" target="_blank" rel="noopener" class="action-btn btn-link">🌐 公式サイトで引取場所を検索</a>
+    `
+  },
+  {
+    id: 'lpgas',
+    icon: '⛽',
+    name: 'プロパンガスボンベ',
+    sub: 'LPガスボンベ',
+    badge: '要問合せ', badgeCls: 'cat-kami',
+    content: `
+      <div class="info-box">ℹ️ 営業時間：平日9:00〜17:00（土日祝・年末年始休み）</div>
+      <a href="tel:011-812-6414" class="action-btn btn-call">📞 北海道LPガス協会石狩支部（011-812-6414）</a>
+    `
+  },
+  {
+    id: 'others',
+    icon: '❌',
+    name: 'その他 市が収集しないもの',
+    sub: '注射針・ピアノ・農薬・耐火金庫 等',
+    badge: '要問合せ', badgeCls: 'cat-raita',
+    content: `
+      <table class="shop-table">
+        <tr><th>品目</th><th>処分方法</th></tr>
+        <tr><td>注射針</td><td>かかりつけ病院・薬局へ</td></tr>
+        <tr><td>ピアノ</td><td>販売店・専門業者へ（有料）</td></tr>
+        <tr><td>農薬・化学薬品</td><td>販売店・専門業者へ</td></tr>
+        <tr><td>耐火金庫</td><td>販売店・専門業者へ（有料）</td></tr>
+        <tr><td>ホームタンク・ドラム缶</td><td>販売店・専門業者へ</td></tr>
+        <tr><td>自動車（廃車）</td><td>販売店・専門業者へ</td></tr>
+        <tr><td>ペットの死体</td><td><a href="tel:011-736-6134" class="action-btn btn-call" style="padding:8px;font-size:12px;">📞 動物管理センター<br>011-736-6134</a></td></tr>
+      </table>
+      <div class="warn-banner">⚠️ 「無料回収」をうたうトラックには注意。家電の小売販売を行っていない業者による家電4品目の回収は違法です。</div>
+    `
+  },
+];
+
+function renderSpecial() {
+  const container = document.getElementById('special-accordion');
+  container.innerHTML = '';
+  SPECIAL_DATA.forEach(d => {
+    const item = document.createElement('div');
+    item.className = 'acc-item';
+    item.innerHTML = `
+      <button class="acc-trigger" aria-expanded="false">
+        <span class="acc-trigger-icon">${d.icon}</span>
+        <div class="acc-trigger-body">
+          <div class="acc-trigger-name">${d.name}</div>
+          <div class="acc-trigger-sub">${d.sub}</div>
+        </div>
+        <span class="acc-trigger-badge ${d.badgeCls}">${d.badge}</span>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="acc-body">
+        <div class="acc-content">${d.content}</div>
+      </div>`;
+    item.querySelector('.acc-trigger').addEventListener('click', () => {
+      const isOpen = item.classList.toggle('open');
+      item.querySelector('.acc-trigger').setAttribute('aria-expanded', String(isOpen));
+    });
+    container.appendChild(item);
+  });
+}
+
+/* ─────────────────────────────────────────────────────
+   LARGE WASTE PAGE
+───────────────────────────────────────────────────── */
+function initLargeWaste() {
+  const select = document.getElementById('sim-select');
+  const result = document.getElementById('sim-result');
+  const amountEl = document.getElementById('sim-amount');
+  const nameEl = document.getElementById('sim-name-display');
+  const stickerEl = document.getElementById('sim-sticker');
+
+  LARGE_WASTE.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.fee;
+    opt.textContent = item.name;
+    opt.dataset.sticker = item.sticker;
+    opt.dataset.name = item.name;
+    select.appendChild(opt);
+  });
+
+  select.addEventListener('change', () => {
+    const opt = select.options[select.selectedIndex];
+    if (!select.value) { result.classList.remove('show'); return; }
+    amountEl.textContent = `¥${Number(select.value).toLocaleString()}`;
+    nameEl.textContent = opt.dataset.name;
+    stickerEl.innerHTML = `必要なシール：<strong>${opt.dataset.sticker}</strong><br>シールはコンビニ・スーパー・区役所で購入できます。`;
+    result.classList.add('show');
+  });
+}
+
+/* ─────────────────────────────────────────────────────
+   TAB NAVIGATION
+───────────────────────────────────────────────────── */
+function initTabs() {
+  const btns = document.querySelectorAll('.tab-btn');
+  const pages = document.querySelectorAll('.page');
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.page;
+      btns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+      pages.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected','true');
+      document.getElementById(`page-${target}`).classList.add('active');
+      if (target === 'search') document.getElementById('search-input').focus();
+      window.scrollTo(0,0);
+    });
+  });
+}
+
+/* ─────────────────────────────────────────────────────
+   INIT
+───────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  initTabs();
+  updateCountdown();
+  renderSchedule();
+  initSearch();
+  renderSpecial();
+  initLargeWaste();
+
+  setInterval(() => {
+    updateCountdown();
+  }, 30000); // 30秒ごとに更新
+});
+</script>
+</body>
+</html>

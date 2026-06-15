@@ -1,0 +1,35 @@
+<!-- =====================================================
+  はちごみナビ PWA対応コード
+  ↓ これを <head> タグの中にそのまま貼り付けてください
+===================================================== -->
+
+<!-- PWA: manifest -->
+<link rel="manifest" href="manifest.json">
+
+<!-- PWA: テーマカラー（Androidのアドレスバー色） -->
+<meta name="theme-color" content="#0f2744">
+
+<!-- iOS Safari: ホーム画面追加に対応 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="はちごみ">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<!-- =====================================================
+  ↓ これを </body> の直前（ページ末尾）に貼り付けてください
+===================================================== -->
+
+<script>
+  // Service Worker の登録
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then((reg) => {
+          console.log('[はちごみナビ] SW登録成功:', reg.scope);
+        })
+        .catch((err) => {
+          console.warn('[はちごみナビ] SW登録失敗:', err);
+        });
+    });
+  }
+</script>
